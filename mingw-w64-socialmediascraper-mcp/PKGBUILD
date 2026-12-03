@@ -69,6 +69,9 @@ package() {
   local root relative
   root=$(cygpath -u "$(npm root --global --prefix "${pkgdir}${MINGW_PREFIX}")")
   [[ "${root}" == "${pkgdir}${MINGW_PREFIX}/"* ]] || return 1
+  # Preserve the verified lock as installed provenance; npm's global install
+  # does not retain this file from the packed application automatically.
+  install -m644 "${srcdir}/npm-shrinkwrap.json" "${root}/${_realname}/npm-shrinkwrap.json"
   relative="${root#${pkgdir}${MINGW_PREFIX}/}/${_realname}"
   # This generated lock belongs to npm's staged global root, not to the app.
   rm -f "${root}/.package-lock.json"
