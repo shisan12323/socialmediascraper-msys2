@@ -1,0 +1,94 @@
+name: MSYS2 source build and installed MCP verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installed-mcp:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - runner: windows-2025
+            msystem: UCRT64
+            arch: ucrt64
+            prefix: mingw-w64-ucrt-x86_64
+          - runner: windows-2025
+            msystem: CLANG64
+            arch: clang64
+            prefix: mingw-w64-clang-x86_64
+          - runner: windows-11-arm
+            msystem: CLANGARM64
+            arch: clangarm64
+            prefix: mingw-w64-clang-aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          cache: false
+          install: base-devel ${{ matrix.prefix }}-nodejs
+      - name: Record actual subsystem and managed runtime
+        run: |
+          set -euo pipefail
+          uname -a
+          printf 'MSYSTEM=%s MINGW_PREFIX=%s\n' "$MSYSTEM" "$MINGW_PREFIX"
+          command -v node
+          node --version
+          pacman -Q "${MINGW_PACKAGE_PREFIX}-nodejs"
+          case "$(command -v node)" in
+            "$MINGW_PREFIX/bin/node"|"$MINGW_PREFIX/bin/node.exe") ;;
+            *) echo 'Node was not selected from the active MSYS2 prefix'; exit 1 ;;
+          esac
+      - name: Actual source build, packaging, and source stdio tests
+        run: |
+          set -euo pipefail
+          cd mingw-w64-socialmediascraper-mcp
+          MINGW_ARCH=${{ matrix.arch }} makepkg-mingw --cleanbuild --syncdeps --force --noconfirm
+      - name: Actual pacman install and original source/dependency verification
+        run: |
+          set -euo pipefail
+          cd mingw-w64-socialmediascraper-mcp
+          package=(./${MINGW_PACKAGE_PREFIX}-socialmediascraper-mcp-0.1.1-1-*.pkg.tar.zst)
+          test "${#package[@]}" = 1
+          test -f "${package[0]}"
+          sha256sum "${package[0]}"
+          pacman --noconfirm -U "${package[0]}"
+          pacman -Q "${MINGW_PACKAGE_PREFIX}-socialmediascraper-mcp"
+          pacman -Qkk "${MINGW_PACKAGE_PREFIX}-socialmediascraper-mcp"
+          root=$(cygpath -u "$(npm root --global --prefix "$MINGW_PREFIX")")/socialmediascraper-mcp
+          node ../verify-install.cjs "$(cygpath -m "$root")" "$(cygpath -m src/original-source-hashes.json)"
+          printf 'MSYS2_INSTALL_VERIFIED subsystem=%s\n' "$MSYSTEM"
+      - name: Real installed shell launcher and native Node MCP transports
+        run: |
+          set -euo pipefail
+          root=$(cygpath -u "$(npm root --global --prefix "$MINGW_PREFIX")")/socialmediascraper-mcp
+          test "$(command -v socialmediascraper-mcp)" = "$MINGW_PREFIX/bin/socialmediascraper-mcp"
+          MSYS2_ARG_CONV_EXCL='*' node "$(cygpath -m mingw-w64-socialmediascraper-mcp/smoke.cjs)" \
+            "$(cygpath -m /usr/bin/bash.exe)" "$MINGW_PREFIX/bin/socialmediascraper-mcp"
+          MSYS2_ARG_CONV_EXCL='*' node "$(cygpath -m mingw-w64-socialmediascraper-mcp/smoke.cjs)" \
+            "$(cygpath -m "$(command -v node)")" "$(cygpath -m "$root/src/cli.js")"
+      - name: Remove only the installed proposal package
+        if: always()
+        run: |
+          set -euo pipefail
+          package="${MINGW_PACKAGE_PREFIX}-socialmediascraper-mcp"
+          if pacman -Q "$package" >/dev/null 2>&1; then
+            root=$(cygpath -u "$(npm root --global --prefix "$MINGW_PREFIX")")/socialmediascraper-mcp
+            pacman --noconfirm -R "$package"
+            ! pacman -Q "$package" >/dev/null 2>&1
+            test ! -e "$root"
+            test ! -e "$MINGW_PREFIX/bin/socialmediascraper-mcp"
+            printf 'MSYS2_PACKAGE_REMOVED subsystem=%s\n' "$MSYSTEM"
+          else
+            printf 'MSYS2_PACKAGE_NOT_INSTALLED subsystem=%s\n' "$MSYSTEM"
+          fi
