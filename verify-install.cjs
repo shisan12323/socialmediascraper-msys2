@@ -18,8 +18,12 @@ const lock = JSON.parse(lockBytes);
 let count = 0;
 for (const [name, info] of Object.entries(lock.packages)) {
   if (!name || info.dev) continue;
-  assert.equal(JSON.parse(fs.readFileSync(path.join(root, name, 'package.json'))).version, info.version);
+  const dependency = path.join(root, name);
+  const metadata = JSON.parse(fs.readFileSync(path.join(dependency, 'package.json')));
+  assert.equal(metadata.version, info.version);
+  assert.equal(metadata.license, info.license);
+  assert.ok(fs.readdirSync(dependency).some(file => /^(license|licence|copying)(\..*)?$/i.test(file)), `Bundled license text missing: ${name}`);
   count++;
 }
 assert.equal(count, 8);
-console.log(`MSYS2_INSTALLED_SOURCE_LOCK_OK originalFiles=${Object.keys(expected).length} dependencies=${count} node=${process.version} arch=${process.arch}`);
+console.log(`MSYS2_INSTALLED_SOURCE_LOCK_OK originalFiles=${Object.keys(expected).length} dependencies=${count} licenseTexts=${count} node=${process.version} arch=${process.arch}`);

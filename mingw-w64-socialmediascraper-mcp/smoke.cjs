@@ -74,7 +74,7 @@ const input = suffix => ({ operation_id: 'tiktok_profile', parameters: { handle:
     const result = await exit;
     clearTimeout(timeout);
     for (const p of pending.values()) clearTimeout(p.timer);
-    check(result.code === 0 && result.signal === null, 'Installed process exits cleanly when stdio closes');
+    check(result.code === 0 && result.signal === null, 'Installed process exits cleanly when stdio closes: ' + JSON.stringify({code:result.code, signal:result.signal, stderr, protocolError:protocolError?.message}));
   }
   console.log(`MSYS2_MCP_STDIO_OK checks=${checks} node=${process.versions.node} providerKeys=0 paidCalls=0`);
 })().catch(error => { console.error(error.message); process.exitCode = 1; });

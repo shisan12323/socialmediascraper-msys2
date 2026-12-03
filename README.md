@@ -30,6 +30,9 @@ Source/dependency downloads use GitHub and the public npm registry. The original
 35,283-byte v0.1.1 source archive and separate dependency shrinkwrap are fixed by
 SHA256; `npm ci --ignore-scripts` uses the locked eight production packages.
 Packaging bundles those dependencies and performs its staged install offline.
+The adapter is MIT; its bundled dependencies also include Apache-2.0 and
+BSD-3-Clause components. Their license texts are retained, and the package's
+SPDX expression records all three licenses.
 No provider credential or paid social-data execution is involved in packaging.
 
 ## MCP use

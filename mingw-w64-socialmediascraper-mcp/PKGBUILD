@@ -9,7 +9,7 @@ arch=('any')
 mingw_arch=('ucrt64' 'clang64' 'clangarm64')
 url="https://socialmediascraper.org/"
 msys2_repository_url="https://github.com/aistudio12/socialmediascraper-mcp-node"
-license=('spdx:MIT')
+license=('spdx:MIT AND Apache-2.0 AND BSD-3-Clause')
 depends=("${MINGW_PACKAGE_PREFIX}-nodejs")
 makedepends=("${MINGW_PACKAGE_PREFIX}-nodejs")
 options=('!strip')
@@ -20,7 +20,7 @@ source=(
 )
 sha256sums=('98d24faf67114de1596645e40f5808fe514c0acec27a0b8c410aa735439fcc0e'
             '3668fd9e3a8b40dd516329dcb7929032765f7bdc87f00fb51d0c372895a0997f'
-            'dc52f9b15a611d2e4e7678881a8dad8e6005e7d17584269c617717d023b9a3c3')
+            'eadffa27cf66abbc11ececef68a39e38393a7df9e3b7ad2a2e9c73731437f84b')
 
 prepare() {
   cd "${srcdir}/package"
@@ -80,7 +80,7 @@ package() {
 #!/bin/sh
 set -eu
 base=\$(CDPATH= cd -- "\$(dirname -- "\$0")/.." && pwd)
-exec node "\$base/${relative}/src/cli.js" "\$@"
+exec node "\$(cygpath -m "\$base/${relative}/src/cli.js")" "\$@"
 SH
   chmod 755 "${pkgdir}${MINGW_PREFIX}/bin/${_realname}"
   install -Dm644 "${srcdir}/package/LICENSE" "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"

@@ -74,9 +74,9 @@ jobs:
           root=$(cygpath -u "$(npm root --global --prefix "$MINGW_PREFIX")")/socialmediascraper-mcp
           test "$(command -v socialmediascraper-mcp)" = "$MINGW_PREFIX/bin/socialmediascraper-mcp"
           MSYS2_ARG_CONV_EXCL='*' node "$(cygpath -m mingw-w64-socialmediascraper-mcp/smoke.cjs)" \
-            "$(cygpath -m /usr/bin/bash.exe)" "$MINGW_PREFIX/bin/socialmediascraper-mcp"
-          MSYS2_ARG_CONV_EXCL='*' node "$(cygpath -m mingw-w64-socialmediascraper-mcp/smoke.cjs)" \
             "$(cygpath -m "$(command -v node)")" "$(cygpath -m "$root/src/cli.js")"
+          MSYS2_ARG_CONV_EXCL='*' node "$(cygpath -m mingw-w64-socialmediascraper-mcp/smoke.cjs)" \
+            "$(cygpath -m /usr/bin/bash.exe)" "$MINGW_PREFIX/bin/socialmediascraper-mcp"
       - name: Remove only the installed proposal package
         if: always()
         run: |
