@@ -11,9 +11,16 @@ repository does not claim to be an official MSYS2 package or a new SDK.
 ## Status and installation scope
 
 This proposal is not in the official MSYS2 repository. Do not expect `pacman -S`
-to find it. The manual public workflow is intended to build and install the
-actual package in UCRT64, CLANG64 and CLANGARM64; until real jobs pass, these are
-unverified targets. Prior Scoop or Homebrew tests do not establish MSYS2 support.
+to find it. [PR #34108](https://github.com/msys2/MINGW-packages/pull/34108) is open
+for review; it is not an upstream approval or registry release.
+
+On 3 December 2026, [the actual public workflow](https://github.com/shisan12323/socialmediascraper-msys2/actions/runs/47029369113)
+passed in UCRT64 and CLANG64 on Windows 2025 x64, and CLANGARM64 on Windows 11 ARM.
+All used MSYS2-managed Node 26.13.1. The tested code commit is
+`e90e53fc4a907f5fe6d1cc6e192004ce1f4949fa`; subsequent documentation-only edits do
+not extend its test coverage. These are real MSYS2 results, independent of the
+previous Scoop/Homebrew experiments. Setup's standard warning to terminate other
+MSYS2 processes during its isolated runner update is retained in the evidence.
 
 After inspecting the recipe and a successful workflow at the exact commit,
 experienced MSYS2 users can build it in an existing MSYS2 environment:
@@ -42,6 +49,27 @@ For a native Windows MCP client, use MSYS2's `node.exe` as the command and the
 installed `src/cli.js` as its first argument. Obtain the actual package root with
 `npm root --global --prefix "$MINGW_PREFIX"` and convert paths with `cygpath -w`.
 Do not copy a runner's temporary absolute paths into another machine.
+
+To generate actual local paths for a client using the `mcpServers` JSON shape,
+run this inside the selected MSYS2 environment after installation:
+
+```sh
+root=$(cygpath -m "$(npm root --global --prefix "$MINGW_PREFIX")")
+node - "$root" <<'JS'
+const {join} = require('node:path');
+console.log(JSON.stringify({mcpServers: {socialmediascraper: {
+  command: process.execPath,
+  args: [join(process.argv[2], 'socialmediascraper-mcp', 'src', 'cli.js')],
+  env: {
+    SOCIALMEDIASCRAPER_ENABLE_PAID_REQUESTS: 'false',
+    SOCIALMEDIASCRAPER_PROCESS_BUDGET_USD: '0'
+  }
+}}}, null, 2));
+JS
+```
+
+Adapt the shape to the chosen client. The workflow verifies the native stdio
+transport; it does not claim a tested GUI configuration or model session.
 
 Set `SOCIALMEDIASCRAPER_ENABLE_PAID_REQUESTS=false` and
 `SOCIALMEDIASCRAPER_PROCESS_BUDGET_USD=0`. The Node tools are
